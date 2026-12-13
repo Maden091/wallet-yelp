@@ -1,26 +1,46 @@
 #!/usr/bin/env python3
-"""Your Wallet's One-Line Yelp Review entry.
+"""Entry for the wallet's one-line Yelp review bounty.
 
-Writes the one-liner to $MAKEFUN_OUTPUT_DIR/output.txt and prints it.
-Standard library only, deterministic, no network.
+One review, written by the wallet about its owner. Running this
+script prints that review and saves it as output.txt in the folder
+pointed to by MAKEFUN_OUTPUT_DIR (or the current folder when the
+variable is not set). Standard library only, no network, and the
+bytes produced are identical on every run.
 """
 
 import os
-from pathlib import Path
 
-LINE = (
+# The review itself, star rating included. Wording is final.
+REVIEW = (
     "★☆☆☆☆ Great ambience, terrible management — he panic-sells me at "
     "3 a.m., then buys the same coin back at breakfast."
 )
 
 
-def main() -> int:
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "."))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    output_file = output_dir / "output.txt"
-    output_file.write_text(LINE + "\n", encoding="utf-8")
-    os.chmod(output_file, 0o644)
-    print(LINE)
+def output_path():
+    """Locate output.txt for this invocation."""
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or "."
+    return os.path.join(folder, "output.txt")
+
+
+def save_review(path, text):
+    """Write the review with a trailing newline, creating folders."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as sink:
+        sink.write(text + "\n")
+    os.chmod(path, 0o644)
+
+
+def validate(text):
+    """A Yelp review here means one line that opens with its stars."""
+    if "\n" in text or not text.startswith("★"):
+        raise ValueError("review must be one line starting with a rating")
+    return text
+
+
+def main():
+    save_review(output_path(), validate(REVIEW))
+    print(REVIEW)
     return 0
 
 
